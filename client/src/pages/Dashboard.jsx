@@ -1,37 +1,66 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import socket from '../services/socket';
 
 const Dashboard = () => {
   const [user, setUser] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if user is logged in
-    const token = localStorage.getItem('token');
-    const userData = localStorage.getItem('user');
+   const token = localStorage.getItem('token');
+   const userData = localStorage.getItem('user');
 
-    if (!token || !userData) {
-      // Not logged in - redirect to login
-      navigate('/login');
-      return;
-    }
+   if (!token || !userData) {
+    navigate('/login');
+    return;
+   }
 
-    // Parse and set user data
-    try {
-      const parsedUser = JSON.parse(userData);
-      setUser(parsedUser);
+   try {
+     const parsedUser = JSON.parse(userData);
+     setUser(parsedUser);
+
+     // ✅ HANDLERS
+     const onConnect = () => {
+        console.log('🔌 Socket connected:', socket.id);
+     };
+
+     const onDisconnect = (reason) => {
+       console.log('❌ Socket disconnected:', reason);
+     };
+
+     const onError = (error) => {
+       console.error('Socket connection error:', error.message);
+     };
+
+     // ✅ CONNECT
+     socket.connect();
+
+     socket.on('connect', onConnect);
+     socket.on('disconnect', onDisconnect);
+     socket.on('connect_error', onError);
+ 
+     // ✅ CLEANUP
+     return () => {
+       socket.off('connect', onConnect);
+       socket.off('disconnect', onDisconnect);
+       socket.off('connect_error', onError);
+       socket.disconnect();
+     };
+
     } catch (error) {
       console.error('Error parsing user data:', error);
       navigate('/login');
     }
-  }, [navigate]);
 
-  const handleLogout = () => {
-    // Clear localStorage
+     }, [navigate]);
+
+   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    
-    // Redirect to login
+
+    // Optional: disconnect socket on logout
+    socket.disconnect();
+
     navigate('/login');
   };
 
